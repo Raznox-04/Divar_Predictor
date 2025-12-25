@@ -1,0 +1,27 @@
+{
+  "trained_at": "2025-12-24 22:29:41",
+  "csv_path": "/home/sadra/Desktop/Divar_Predictor/app/data/apartments-sells.csv",
+  "svd_components": 20,
+  "kmeans_k": 3,
+  "iterations": 1500,
+  "learning_rate": 0.05,
+  "depth": 8,
+  "log_target": false,
+  "rows": 71830,
+  "metrics": {
+    "mae": 525830677.9082412,
+    "rmse": 11292914071.189503,
+    "r2": 0.8285043185914396
+  },
+  "train_seconds": 19.548,
+  "paths": {
+    "model": "/home/sadra/Desktop/Divar_Predictor/app/artificates/model_catboost.pkl",
+    "preprocessor": "/home/sadra/Desktop/Divar_Predictor/app/artificates/preprocessor.pkl",
+    "imputer": "/home/sadra/Desktop/Divar_Predictor/app/artificates/imputer.pkl",
+    "kmeans": "/home/sadra/Desktop/Divar_Predictor/app/artificates/kmeans.pkl",
+    "pca": "/home/sadra/Desktop/Divar_Predictor/app/artificates/pca.pkl",
+    "meta": "/home/sadra/Desktop/Divar_Predictor/app/artificates/meta.json",
+    "clustered_csv": "/home/sadra/Desktop/Divar_Predictor/app/artificates/train_with_clusters.csv",
+    "test_preds": "/home/sadra/Desktop/Divar_Predictor/app/artificates/catboost_test_predictions.csv"
+  }
+}

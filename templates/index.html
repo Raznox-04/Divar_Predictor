@@ -1,0 +1,1597 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Divar Predictor — Web Presentation (به‌جای PowerPoint)</title>
+  <meta name="description" content="ارائه‌ی وبی پروژه Divar Predictor: داده‌ها، پیش‌پردازش، TF-IDF/SVD، CatBoost، تحلیل KMeans/PCA، نمودارها، ساختار Artifacts و نقشه API." />
+  
+  <!-- اضافه کردن فونت Vazir-MTN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+  <style>
+    :root{
+      --bg0:#050816;
+      --bg1:#070b16;
+      --card:rgba(255,255,255,.06);
+      --stroke:rgba(255,255,255,.12);
+      --stroke2:rgba(255,255,255,.10);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.72);
+      --muted2:rgba(255,255,255,.54);
+      --accent:#7c5cff;
+      --accent2:#34d399;
+      --warn:#ffb020;
+      --danger:#ff5c7a;
+      --shadow:0 18px 55px rgba(0,0,0,.55);
+      --shadow2:0 12px 30px rgba(0,0,0,.38);
+      --r:22px;
+      --r2:16px;
+      --r3:12px;
+      --mono: 'Vazirmatn', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --font-primary: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family: var(--font-primary);
+      color:var(--text);
+      min-height:100vh;
+      background:
+        radial-gradient(1100px 700px at 85% 8%, rgba(124,92,255,.36), transparent 58%),
+        radial-gradient(900px 600px at 14% 18%, rgba(52,211,153,.18), transparent 62%),
+        radial-gradient(900px 600px at 70% 96%, rgba(255,92,122,.10), transparent 62%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      padding:24px;
+      line-height: 1.6;
+    }
+
+    a{color:inherit}
+    .wrap{max-width:1220px;margin:0 auto;display:grid;gap:16px}
+
+    .top{
+      display:flex;align-items:flex-start;justify-content:space-between;
+      gap:12px;flex-wrap:wrap;
+    }
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:56px;height:56px;border-radius:18px;
+      background:linear-gradient(135deg, rgba(124,92,255,.95), rgba(52,211,153,.90));
+      box-shadow:0 14px 35px rgba(124,92,255,.22);
+      flex:0 0 auto;
+    }
+    h1{
+      margin:0;
+      font-size:20px;
+      font-weight:700;
+      letter-spacing:-0.2px;
+      line-height:1.4;
+    }
+    .subtitle{
+      margin:8px 0 0 0;
+      color:var(--muted2);
+      font-size:14px;
+      line-height:1.8;
+      max-width:900px;
+      font-weight:400;
+    }
+
+    .nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:10px 16px;border-radius:999px;
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.04);
+      color:var(--muted);
+      font-size:13px;white-space:nowrap;
+      text-decoration:none;
+      font-weight:500;
+      transition: all 0.2s ease;
+    }
+    .pill:hover{
+      border-color:var(--accent);
+      background:rgba(124,92,255,.08);
+      color:rgba(255,255,255,.9);
+    }
+    .btn{
+      display:inline-flex;align-items:center;gap:10px;
+      padding:12px 20px;border-radius:16px;
+      font-weight:600;text-decoration:none;
+      color:#081022;
+      background:linear-gradient(135deg, rgba(124,92,255,.95), rgba(52,211,153,.88));
+      box-shadow:0 14px 30px rgba(124,92,255,.18);
+      border:none;
+      font-size:14px;
+      transition: all 0.3s ease;
+    }
+    .btn:hover{
+      transform: translateY(-2px);
+      box-shadow:0 18px 40px rgba(124,92,255,.25);
+    }
+    .btn.secondary{
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.14);
+      box-shadow:none;
+      font-weight:600;
+    }
+    .btn.secondary:hover{
+      background:rgba(255,255,255,.09);
+      border-color:var(--accent);
+    }
+
+    .card{
+      border:1px solid var(--stroke);
+      border-radius:var(--r);
+      background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card:hover{
+      transform: translateY(-3px);
+      box-shadow:0 25px 60px rgba(0,0,0,.65);
+    }
+    .head{
+      padding:18px 22px;
+      border-bottom:1px solid rgba(255,255,255,.10);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    }
+    .head h2{
+      margin:0;
+      font-size:16px;
+      color:rgba(255,255,255,.96);
+      font-weight:600;
+    }
+    .body{padding:22px}
+
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+    @media(max-width:1100px){.grid3{grid-template-columns:1fr}}
+    @media(max-width:980px){.grid2{grid-template-columns:1fr}}
+
+    .box{
+      padding:18px;border-radius:var(--r2);
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.18);
+      box-shadow:var(--shadow2);
+      transition: all 0.3s ease;
+    }
+    .box:hover{
+      border-color:rgba(124,92,255,.3);
+      background:rgba(0,0,0,.22);
+    }
+    .tag{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:8px 14px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(255,255,255,.05);
+      color:var(--muted);
+      font-size:13px;
+      font-weight:500;
+      width:fit-content;
+      margin-bottom:12px;
+    }
+    .tag.good{
+      border-color:rgba(52,211,153,.35);
+      background:rgba(52,211,153,.08);
+      color:rgba(52,211,153,.9);
+    }
+    .tag.warn{
+      border-color:rgba(255,176,32,.35);
+      background:rgba(255,176,32,.08);
+      color:rgba(255,176,32,.9);
+    }
+
+    .p{
+      margin:12px 0 0 0;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.9;
+      font-weight:400;
+    }
+    ul{
+      margin:12px 0 0 0;
+      padding:0 18px 0 0;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.9;
+      font-weight:400;
+    }
+    li{margin:8px 0}
+    b,strong{
+      color:rgba(255,255,255,.95);
+      font-weight:600;
+    }
+    .small{
+      color:var(--muted2);
+      font-size:13px;
+      line-height:1.8;
+      font-weight:400;
+    }
+    .lead{
+      color:rgba(255,255,255,.88);
+      font-size:14px;
+      line-height:1.9;
+      margin-top:8px;
+      font-weight:400;
+    }
+
+    code{
+      font-family:var(--mono);
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.10);
+      padding:3px 9px;border-radius:9px;
+      color:rgba(255,255,255,.9);
+      font-size:13px;
+      font-weight:500;
+    }
+    pre{
+      margin:12px 0 0 0;
+      padding:14px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.22);
+      overflow:auto;
+      color:rgba(255,255,255,.86);
+      font-size:13px;
+      line-height:1.8;
+      font-family: var(--mono);
+    }
+
+    .quote{
+      margin-top:16px;
+      border-right:3px solid rgba(124,92,255,.85);
+      padding:14px 16px;
+      border-radius:14px;
+      background:rgba(124,92,255,.08);
+      color:rgba(255,255,255,.86);
+      font-size:13px;
+      line-height:1.9;
+      font-weight:400;
+    }
+    .quote.good{
+      border-right-color:rgba(52,211,153,.90);
+      background:rgba(52,211,153,.08);
+    }
+
+    .toc{display:flex;gap:10px;flex-wrap:wrap}
+    .toc a{
+      text-decoration:none;
+      color:rgba(255,255,255,.88);
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.04);
+      padding:10px 16px;border-radius:999px;
+      font-size:13px;
+      font-weight:500;
+      transition: all 0.2s ease;
+    }
+    .toc a:hover{
+      border-color:rgba(124,92,255,.65);
+      background:rgba(124,92,255,.10);
+      transform: translateY(-2px);
+    }
+
+    figure{margin:0}
+    .figure{
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.16);
+      border-radius:16px;
+      overflow:hidden;
+      transition: transform 0.3s ease;
+    }
+    .figure:hover{
+      transform: scale(1.01);
+    }
+    .figure img{
+      display:block;
+      width:100%;
+      height:auto;
+      transition: transform 0.5s ease;
+    }
+    .figure:hover img{
+      transform: scale(1.02);
+    }
+    figcaption{
+      padding:12px 16px;
+      color:var(--muted2);
+      font-size:13px;
+      line-height:1.8;
+      border-top:1px solid rgba(255,255,255,.10);
+      font-weight:400;
+    }
+
+    .gallery{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+    @media(max-width:980px){.gallery{grid-template-columns:1fr}}
+
+    footer{
+      text-align:center;
+      color:var(--muted2);
+      font-size:13px;
+      line-height:1.8;
+      padding:16px 0;
+      font-weight:400;
+      border-top:1px solid rgba(255,255,255,.08);
+      margin-top:20px;
+    }
+    footer a{
+      color:var(--accent);
+      text-decoration:none;
+      font-weight:500;
+    }
+    footer a:hover{
+      text-decoration:underline;
+    }
+
+    /* بهبود تایپوگرافی برای عناوین */
+    h1, h2, h3, h4, h5, h6 {
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    /* بهبود متن داخل کادرهای نقل قول */
+    .quote p {
+      margin: 0;
+      font-weight: 400;
+    }
+
+    /* بهبود لیست‌ها */
+    ul li::marker {
+      color: var(--accent);
+    }
+
+    /* استایل برای نمایش نمونه‌های API */
+    .api-sample {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(0,0,0,.2);
+      border: 1px solid rgba(124,92,255,.2);
+    }
+    .api-method {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(124,92,255,.15);
+      color: rgba(124,92,255,.9);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .api-method.post { background: rgba(52,211,153,.15); color: rgba(52,211,153,.9); }
+    .api-method.get { background: rgba(255,176,32,.15); color: rgba(255,176,32,.9); }
+    .api-endpoint {
+      font-family: var(--mono);
+      color: rgba(255,255,255,.9);
+      font-size: 13px;
+      margin: 8px 0;
+    }
+
+    /* استایل‌های Predict Page */
+    .predict-container {
+      display: grid;
+      grid-template-columns: 1.3fr .9fr;
+      gap: 18px;
+      margin-top: 24px;
+    }
+    @media (max-width: 980px) {
+      .predict-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .predict-header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .predict-brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      min-width: 280px;
+    }
+
+    .predict-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(124,92,255,.95), rgba(52,211,153,.8));
+      box-shadow: 0 10px 30px rgba(124,92,255,.18);
+      flex: 0 0 auto;
+    }
+
+    .predict-title h3 {
+      font-size: 18px;
+      margin: 0;
+      letter-spacing: .2px;
+      font-weight: 600;
+    }
+    .predict-title p {
+      margin: 4px 0 0 0;
+      color: var(--muted2);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .predict-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .predict-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 680px) {
+      .predict-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted2);
+      margin: 0 0 6px 0;
+      font-weight: 500;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.24);
+      color: var(--text);
+      outline: none;
+      transition: all 0.2s ease;
+      font-family: var(--font-primary);
+      font-size: 13px;
+    }
+    .textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: rgba(124,92,255,.7);
+      box-shadow: 0 0 0 4px rgba(124,92,255,.18);
+    }
+
+    .hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted2);
+      line-height: 1.6;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .predict-btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 12px 20px;
+      border-radius: 16px;
+      font-weight: 600;
+      color: #0b1220;
+      background: linear-gradient(135deg, rgba(124,92,255,.95), rgba(52,211,153,.85));
+      box-shadow: 0 14px 30px rgba(124,92,255,.18);
+      transition: all 0.2s ease;
+      font-family: var(--font-primary);
+      font-size: 14px;
+    }
+    .predict-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+      box-shadow: 0 18px 40px rgba(124,92,255,.25);
+    }
+    .predict-btn:active {
+      transform: translateY(1px);
+    }
+    .predict-btn:disabled {
+      opacity: .7;
+      cursor: not-allowed;
+    }
+
+    .predict-btn.secondary {
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: none;
+    }
+    .predict-btn.secondary:hover {
+      background: rgba(255,255,255,.09);
+      border-color: var(--accent);
+    }
+
+    .result-price {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: .2px;
+      color: var(--accent2);
+      margin: 10px 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 16px;
+      background: rgba(255,255,255,.05);
+      color: var(--muted);
+      font-size: 12px;
+      width: fit-content;
+      font-weight: 500;
+    }
+
+    .error {
+      border-color: rgba(255,92,122,.35);
+      background: rgba(255,92,122,.10);
+      color: rgba(255,255,255,.92);
+    }
+
+    .loader {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,.25);
+      border-top-color: rgba(255,255,255,.9);
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .history {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .hist-item {
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.20);
+      transition: all 0.3s ease;
+    }
+    .hist-item:hover {
+      border-color: rgba(124,92,255,.3);
+      background: rgba(0,0,0,.24);
+    }
+    .hist-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .hist-top b {
+      font-size: 12px;
+      color: rgba(255,255,255,.9);
+      font-weight: 600;
+    }
+    .hist-top span {
+      font-size: 11px;
+      color: var(--muted2);
+    }
+    .hist-item p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent2);
+      box-shadow: 0 0 0 4px rgba(52,211,153,.16);
+    }
+    .dot.off {
+      background: var(--danger);
+      box-shadow: 0 0 0 4px rgba(255,92,122,.16);
+    }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="top">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>Divar Predictor پیش بینی قیمت آگهی های آپارتمان  دیوار</h1>
+        <p class="subtitle">
+          این پروژه فرایند کار با داده‌ها را از مرحله‌ی اولیه تا ساخت مدل و انجام تحلیل‌های نهایی پوشش می‌دهد.
+          تمرکز اصلی بر درک داده‌ها، آموزش مدل و استفاده‌ی عملی از نتایج برای پیش‌بینی و تصمیم‌گیری است.
+        </p>
+      </div>
+    </div>
+
+    <div class="nav">
+      <a class="btn" href="/static/predict.html">رفتن به Predict</a>
+      <a class="btn secondary" href="/static/train.html">رفتن به Train</a>
+      <a class="pill" href="/docs" target="_blank">Swagger /docs</a>
+      <a class="pill" href="#plots">گالری نمودارها</a>
+    </div>
+  </div>
+
+  <!-- PREDICT INTERFACE SECTION -->
+  <div class="card">
+    <div class="head">
+      <h2>سیستم پیش‌بینی قیمت (Real-time)</h2>
+      <span class="pill">Endpoint: POST /predict</span>
+    </div>
+    <div class="body">
+      <div class="predict-container">
+        <!-- Header -->
+        <div class="predict-header">
+          <div class="predict-brand">
+            <div class="predict-logo" aria-hidden="true"></div>
+            <div class="predict-title">
+              <h3>Divar Predictor - Live Prediction</h3>
+              <p>پیش‌بینی قیمت ملک با CatBoost + ویژگی‌های متنی (TF-IDF / SVD)</p>
+            </div>
+          </div>
+
+          <div class="predict-actions">
+            <a class="pill" href="/docs" target="_blank">Swagger / docs</a>
+            <div class="pill" id="apiStatusPill">
+              <span class="dot" id="apiDot"></span>
+              <span id="apiStatusText">در حال بررسی وضعیت API...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Section -->
+        <div class="card">
+          <div class="head">
+            <h2>ورودی‌ها</h2>
+            <span class="pill">تمام فیلدها الزامی هستند</span>
+          </div>
+          <div class="body">
+            <div class="predict-grid">
+              <div class="field">
+                <label>عنوان (Title)</label>
+                <input class="input" id="Title" placeholder="مثلاً: آپارتمان 80 متری نوساز فول امکانات" />
+              </div>
+
+              <div class="field">
+                <label>محله (Neighborhood)</label>
+                <input class="input" id="Neighborhood" placeholder="مثلاً: پونک" />
+              </div>
+
+              <div class="field">
+                <label>متراژ (Area)</label>
+                <input class="input" id="Area" type="number" min="1" placeholder="80" />
+              </div>
+
+              <div class="field">
+                <label>سال ساخت (Construction)</label>
+                <input class="input" id="Construction" type="number" placeholder="1400" />
+              </div>
+
+              <div class="field">
+                <label>اتاق (Rooms)</label>
+                <input class="input" id="Rooms" type="number" min="0" placeholder="2" />
+              </div>
+
+              <div class="field">
+                <label>قیمت هر متر (Per_Price)</label>
+                <input class="input" id="Per_Price" type="number" placeholder="110000000" />
+              </div>
+
+              <div class="field">
+                <label>طبقه (Floor)</label>
+                <input class="input" id="Floor" placeholder="مثلاً: 3 از 5 یا 5" />
+              </div>
+
+              <div class="field" style="grid-column: 1 / -1;">
+                <label>امکانات</label>
+                <div class="predict-grid" style="grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+                  <select class="select" id="Elevator">
+                    <option value="">آسانسور؟</option>
+                    <option value="دارد">دارد</option>
+                    <option value="ندارد">ندارد</option>
+                  </select>
+                  <select class="select" id="Parking">
+                    <option value="">پارکینگ؟</option>
+                    <option value="دارد">دارد</option>
+                    <option value="ندارد">ندارد</option>
+                  </select>
+                  <select class="select" id="Warehouse">
+                    <option value="">انباری؟</option>
+                    <option value="دارد">دارد</option>
+                    <option value="ندارد">ندارد</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field" style="grid-column: 1 / -1;">
+                <label>یادداشت (اختیاری)</label>
+                <textarea class="textarea" id="Note" placeholder="مثلاً: نزدیک مترو / فول بازسازی / ویو..."></textarea>
+                <div class="hint">این فیلد به API ارسال نمی‌شود و فقط برای تاریخچه ذخیره می‌شود.</div>
+              </div>
+            </div>
+
+            <div class="row">
+              <button class="predict-btn" id="btnPredict">پیش‌بینی قیمت</button>
+              <button class="predict-btn secondary" id="btnFillDemo" type="button">پر کردن نمونه</button>
+              <button class="predict-btn secondary" id="btnClear" type="button">پاک کردن فرم</button>
+              <span class="pill" id="loadingPill" style="display:none;">
+                <span class="loader"></span> در حال پردازش...
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result + History Section -->
+        <div class="card">
+          <div class="head">
+            <h2>نتیجه</h2>
+            <span class="pill">خروجی: <code>results[0].predicted_price</code></span>
+          </div>
+          <div class="body">
+            <div id="resultBox">
+              <div class="badge">هنوز چیزی پیش‌بینی نشده.</div>
+              <p class="small">بعد از ارسال فرم، نتیجه همینجا نمایش داده می‌شود.</p>
+            </div>
+
+            <div style="margin-top: 24px; padding: 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04);">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <b style="font-size: 13px;">تاریخچه پیش‌بینی‌ها</b>
+                <button class="predict-btn secondary" id="btnClearHistory" type="button" style="padding: 10px 14px; border-radius: 14px;">پاک کردن تاریخچه</button>
+              </div>
+              <div class="history" id="historyBox">
+                <p class="small">تاریخچه خالی است.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OUTLINE -->
+  <div class="card">
+    <div class="head">
+      <h2>فهرست ارائه</h2>
+      <span class="pill">Outline</span>
+    </div>
+    <div class="body">
+      <p class="lead">
+        روایت پروژه مرحله‌به‌مرحله است: داده‌ی آگهی → پیش‌پردازش → تبدیل متن به عدد (TF-IDF) →
+        کاهش بعد (SVD) → مدل CatBoost برای رگرسیون → تحلیل خوشه‌بندی (KMeans) → نمایش دوبعدی (PCA) →
+        تولید نمودار و سرویس‌دهی از طریق API.
+      </p>
+
+      <div class="toc" style="margin-top:16px">
+        <a href="#problem">۱) مسئله</a>
+        <a href="#data">۲) داده‌ها</a>
+        <a href="#preprocess">۳) پیش‌پردازش</a>
+        <a href="#tfidf">۴) TF-IDF</a>
+        <a href="#svd">۵) SVD</a>
+        <a href="#catboost">۶) CatBoost</a>
+        <a href="#cluster">۷) KMeans/PCA</a>
+        <a href="#viz">۸) Visualize</a>
+        <a href="#artifacts">۹) Artifacts</a>
+        <a href="#api">۱۰) API Map</a>
+        <a href="#plots">نمودارها</a>
+      </div>
+
+      <div class="quote good">
+        این صفحه به‌جای اسلاید، «بخش‌بندی» دارد؛ به‌جای عکس‌های پراکنده، «گالری نتایج» دارد؛
+        و به‌جای توضیح شفاهی، «مستند فنیِ قابل ارائه» است.
+      </div>
+    </div>
+  </div>
+
+  <!-- 1) PROBLEM -->
+  <div class="card" id="problem">
+    <div class="head">
+      <h2>۱) مسئله‌ی پروژه چیست؟ (Regression)</h2>
+      <span class="pill">Supervised Regression</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">هدف و خروجی</span>
+          <p class="p">
+            هدف ما پیش‌بینی <strong>Price (قیمت کل)</strong> از روی اطلاعات یک آگهی است.
+            چون خروجی «یک عدد پیوسته» است، مسئله از نوع <strong>Regression</strong> محسوب می‌شود.
+            در چنین مسئله‌ای مدل باید رابطه‌ی بین ویژگی‌ها (متراژ، محله، سال ساخت، امکانات، متن عنوان و…) و قیمت را یاد بگیرد.
+            این پروژه به‌صورت end-to-end طراحی شده تا از ورودی خام CSV به مدل قابل استفاده در API برسد.
+            نتیجه‌ی نهایی چیزی است که بتوان آن را در یک سرویس واقعی فراخوانی کرد.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag warn">چرا این مسئله ارزشمند است؟</span>
+          <p class="p">
+            بازار مسکن فقط تابع متراژ نیست؛ «موقعیت مکانی» و «کیفیت ادراک‌شده» نقش بزرگی دارند.
+            کیفیت ادراک‌شده معمولاً داخل متن آگهی پنهان است: لوکس بودن، فول امکانات، بازسازی، ویو و…
+            پس یک مدل خوب باید هم با داده‌ی جدولی (tabular) راحت باشد و هم بتواند از متن سیگنال بگیرد.
+            این پروژه دقیقاً همین ترکیب را پیاده کرده: tabular + text، در یک pipeline پایدار و قابل ارائه.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2) DATA -->
+  <div class="card" id="data">
+    <div class="head">
+      <h2>۲) داده‌ها: هر ردیف یک آگهی</h2>
+      <span class="pill">CSV Dataset</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">ساختار ستون‌ها</span>
+          <p class="p">
+            داده‌ها در قالب CSV هستند و هر ردیف یک آگهی فروش آپارتمان را نمایش می‌دهد.
+            ستون‌های متنی (<code>Title</code>, <code>Neighborhood</code>) اطلاعات «کیفی» و «مکانی» را منتقل می‌کنند.
+            ستون‌های عددی (<code>Area</code>, <code>Construction</code>, <code>Rooms</code>, <code>Per_Price</code>) نماینده‌ی ویژگی‌های فیزیکی/اقتصادی هستند.
+            ستون‌های امکانات (<code>Elevator</code>, <code>Parking</code>, <code>Warehouse</code>) به مدل کمک می‌کنند تفاوت سطح یک واحد را بفهمد.
+            در Train، ستون <code>Price</code> نقش «برچسب» یا Label را دارد و هدف یادگیری است.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag">یک نمونه‌ی واقعی</span>
+          <pre>Title,Neighborhood,Area,Construction,Rooms,Price,Per_Price,Floor,Elevator,Parking,Warehouse
+آپارتمان 59متر سازمان آب, حکیمیه,59,1399,1,4425000000,75000000,5 از 5,دارد,دارد,دارد</pre>
+          <p class="small">
+            در پیش‌بینی (Predict) معمولاً Price وجود ندارد؛ چون Price همان چیزی است که می‌خواهیم تولید کنیم.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3) PREPROCESS -->
+  <div class="card" id="preprocess">
+    <div class="head">
+      <h2>۳) پیش‌پردازش: تمیزکاری + استخراج Feature</h2>
+      <span class="pill">Preprocess</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">Feature Engineering چه می‌کند؟</span>
+          <p class="p">
+            پیش‌پردازش یعنی تبدیل داده‌ی ناهمگون و خام به یک ورودی استاندارد و قابل یادگیری.
+            ابتدا یک متن واحد ساخته می‌شود: <code>TextAll = Title + Neighborhood</code> تا سیگنال‌های متن و مکان کنار هم باشند.
+            سپس از فیلد <code>Floor</code> دو ویژگی عددی استخراج می‌کنیم (مثلاً "3 از 5" → FloorNum=3 و TotalFloors=5).
+            امکانات به ۱/۰ تبدیل می‌شوند تا مدل بتواند به‌صورت عددی از آن‌ها استفاده کند.
+            در نهایت نوع داده‌ها یکدست می‌شود تا کل pipeline با دیتای واقعی (که ممکن است ناقص باشد) پایدار بماند.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag warn">چرا این مرحله «هسته‌ای» است؟</span>
+          <p class="p">
+            کیفیت مدل در پروژه‌های واقعی اغلب بیشتر از الگوریتم، به «ساخت درست feature» وابسته است.
+            Feature Engineering باعث می‌شود اطلاعات پراکنده (مثل Floor یا "دارد/ندارد") تبدیل به سیگنال‌های یادگرفتنی شود.
+            همچنین باعث می‌شود train و predict دقیقاً یک رفتار داشته باشند (همان preprocessor).
+            نتیجه این است که مدل در API قابل اعتماد می‌شود و ورودی‌های متنوع را تحمل می‌کند.
+            این مرحله پلی است بین داده‌ی خام و مدل یادگیری ماشین.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4) TF-IDF -->
+  <div class="card" id="tfidf">
+    <div class="head">
+      <h2>۴) TF-IDF: تبدیل متن به عدد (وزن‌دهی آماری)</h2>
+      <span class="pill">Text Vectorization</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">تعریف ساده و کاربردی</span>
+          <p class="p">
+            برای اینکه متن وارد مدل شود باید به عدد تبدیل شود؛ TF-IDF یک روش کلاسیک و بسیار کاربردی برای این کار است.
+            TF (Term Frequency) می‌گوید یک کلمه در همان متن چقدر تکرار شده، و IDF (Inverse Document Frequency) میزان «خاص بودن» آن کلمه در کل دیتاست را می‌سنجد.
+            کلمات خیلی عمومی وزن پایین می‌گیرند (مثل «آپارتمان») و کلمات خاص وزن بالاتر (مثل «لوکس»، «بازسازی»، «فول»).
+            خروجی TF-IDF یک ماتریس sparse و با ابعاد بالا است که برای یادگیری سیگنال‌های متنی بسیار قوی است.
+            این مرحله بخش NLP پروژه را با هزینه‌ی محاسباتی کم وارد pipeline می‌کند.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag">سیگنال‌هایی که وارد مدل می‌شوند</span>
+          <p class="p">
+            Title معمولاً «کیفیت ادراک‌شده» را بیان می‌کند: نوساز/بازسازی/ویو/فول امکانات/تک‌واحدی و…
+            Neighborhood نیز «سیگنال مکانی» است و به‌شدت روی قیمت اثر دارد.
+            با TF-IDF، این سیگنال‌ها به وزن‌های عددی تبدیل می‌شوند و مدل می‌تواند رابطه‌ی آن‌ها با قیمت را یاد بگیرد.
+            این ترکیب باعث می‌شود مدل صرفاً یک فرمول متراژ×قیمت نباشد.
+            در نتیجه پیش‌بینی‌ها واقع‌بینانه‌تر و نزدیک‌تر به بازار می‌شود.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5) SVD -->
+  <div class="card" id="svd">
+    <div class="head">
+      <h2>۵) SVD: کاهش بعد و خلاصه‌سازی متن</h2>
+      <span class="pill">TruncatedSVD</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">چرا بعد از TF-IDF می‌آید؟</span>
+          <p class="p">
+            TF-IDF معمولاً هزاران ستون تولید می‌کند؛ این یعنی فضای ویژگی بسیار بزرگ.
+            فضای خیلی بزرگ باعث افزایش هزینه محاسباتی، ریسک overfitting و پیچیدگی مدل می‌شود.
+            TruncatedSVD یک روش کاهش بعد برای داده‌های sparse است و می‌تواند "الگوهای اصلی" متن را استخراج کند.
+            خروجی SVD مجموعه‌ای از مؤلفه‌هاست که به جای هزاران کلمه، چند صد عدد خلاصه‌کننده می‌دهد.
+            نتیجه: متن به صورت فشرده و کاربردی وارد مدل tabular می‌شود.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag warn">اثر SVD روی کیفیت یادگیری</span>
+          <p class="p">
+            SVD کمک می‌کند مدل به‌جای حفظ کردن کلمات پراکنده، ساختار کلی متن را یاد بگیرد.
+            همچنین سرعت آموزش بالا می‌رود چون تعداد ویژگی‌ها کم می‌شود.
+            در پروژه‌های آگهی‌محور، SVD یک تعادل عالی بین قدرت و سادگی است.
+            این روش شبیه یک "فشرده‌ساز معنایی سبک" عمل می‌کند.
+            در نهایت، pipeline در محیط واقعی قابل اجرا و مقیاس‌پذیر می‌شود.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6) CATBOOST -->
+  <div class="card" id="catboost">
+    <div class="head">
+      <h2>۶) CatBoost: مدل اصلی برای رگرسیون قیمت</h2>
+      <span class="pill">CatBoostRegressor</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">مدل چیست و چرا انتخاب شد؟</span>
+          <p class="p">
+            CatBoost یک مدل Gradient Boosting روی درخت‌هاست که برای داده‌های جدولی (tabular) بسیار قدرتمند است.
+            ما در نهایت به یک feature matrix می‌رسیم: عددی‌ها + مؤلفه‌های فشرده‌شده‌ی متن (SVD).
+            CatBoost روی این نوع داده‌ها معمولاً عملکرد بسیار خوبی دارد و نیازی به scale کردن سخت‌گیرانه ندارد.
+            از نظر پایداری هم قوی است و در داده‌های واقعی که نویز دارند همچنان نتیجه می‌دهد.
+            ویژگی مهم دیگر: Feature Importance که برای «ارائه و توضیح‌پذیری» پروژه حیاتی است.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag">Artifacts مدل</span>
+          <ul>
+            <li><code>model_catboost.pkl</code> — مدل آموزش‌دیده برای Predict</li>
+            <li><code>preprocessor.pkl</code> — همان pipeline تبدیل ورودی خام به feature</li>
+            <li><code>catboost_test_predictions.csv</code> — داده‌ی لازم برای نمودارهای ارزیابی</li>
+          </ul>
+          <div class="quote good">
+            ایده‌ی کلیدی: «preprocessor جدا ذخیره می‌شود» تا predict دقیقاً همان تبدیل‌هایی را انجام دهد که train انجام داده است.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7) KMEANS + PCA -->
+  <div class="card" id="cluster">
+    <div class="head">
+      <h2>۷) تحلیل دیتاست: KMeans + PCA</h2>
+      <span class="pill">Unsupervised Analysis</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">این بخش برای «درک دیتاست» است</span>
+          <p class="p">
+            علاوه بر پیش‌بینی، ما یک لایه‌ی تحلیل هم داریم تا ساختار دیتاست را بفهمیم.
+            KMeans آگهی‌ها را بر اساس شباهت ویژگی‌ها به چند گروه تقسیم می‌کند؛ این گروه‌ها معمولاً حس اقتصادی/میان‌رده/لوکس را منتقل می‌کنند.
+            بعد از خوشه‌بندی، می‌توانیم اختلاف میانگین قیمت، توزیع قیمت و ویژگی‌های غالب هر خوشه را بررسی کنیم.
+            این تحلیل برای گزارش‌گیری و ارائه بسیار ارزشمند است چون "رفتار دیتاست" را نشان می‌دهد.
+            خروجی این مرحله در <code>train_with_clusters.csv</code> ذخیره می‌شود.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag warn">PCA چه کمکی می‌کند؟</span>
+          <p class="p">
+            PCA یک ابزار نمایش است: ویژگی‌های چندبعدی را به دو مؤلفه اصلی (PC1 و PC2) تبدیل می‌کند تا قابل رسم باشد.
+            در نتیجه می‌توانیم خوشه‌ها را روی یک نمودار دوبعدی ببینیم و جداشدگی آن‌ها را ارزیابی کنیم.
+            همچنین نمودار cumulative variance نشان می‌دهد PCA چه مقدار اطلاعات را حفظ کرده است.
+            این بخش دقیقاً همان چیزی است که در یک ارائه‌ی حرفه‌ای باعث فهم شهودی مخاطب می‌شود.
+            برای همین این پروژه فقط مدل نیست؛ یک «سیستم قابل تحلیل و قابل توضیح» هم هست.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8) VISUALIZE -->
+  <div class="card" id="viz">
+    <div class="head">
+      <h2>۸) Visualize: تبدیل خروجی‌ها به نمودارهای قابل ارائه</h2>
+      <span class="pill">Charts as Artifacts</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">چرا Visualize مهم است؟</span>
+          <p class="p">
+            Visualize بخش «ارائه‌پذیری» پروژه است: خروجی‌های مدل را از حالت عدد خام به نمودار قابل فهم تبدیل می‌کند.
+            ما نمودارهای ارزیابی CatBoost را تولید می‌کنیم (Pred vs True، Residuals، Feature Importance).
+            برای تحلیل نیز نمودارهای خوشه‌بندی را تولید می‌کنیم (PCA scatter، قیمت در خوشه‌ها).
+            همچنین نمودارهای PCA variance و silhouette score برای ارزیابی انتخاب پارامترها تولید می‌شوند.
+            خروجی‌ها به صورت PNG ذخیره می‌شوند تا هم آرشیو شوند و هم از طریق API نمایش داده شوند.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag">خروجی Visualize چه چیزهایی است؟</span>
+          <ul>
+            <li>نمودارهای CatBoost برای بررسی کیفیت پیش‌بینی</li>
+            <li>نمودارهای KMeans/PCA برای فهم ساختار دیتاست</li>
+            <li>CSVهای خلاصه (مثلاً cluster_summary.csv و silhouette_scores.csv)</li>
+            <li>یک فولدر Run-based برای مرتب نگه داشتن نتایج هر اجرا</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9) ARTIFACTS -->
+  <div class="card" id="artifacts">
+    <div class="head">
+      <h2>۹) Artifacts: خروجی‌ها و دارایی‌های پروژه</h2>
+      <span class="pill">/app/artificates</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">Artifacts یعنی چه؟</span>
+          <p class="p">
+            Artifacts یعنی خروجی‌هایی که بعد از Train/Visualize تولید می‌شوند و «دارایی‌های قابل استفاده» پروژه هستند.
+            مدل آموزش‌دیده، preprocessor، فایل‌های خوشه‌بندی و نمودارها همگی artifact محسوب می‌شوند.
+            این ساختار باعث می‌شود پروژه از حالت یک اسکریپت جدا شود و به یک سیستم قابل استفاده تبدیل گردد.
+            هر بار Train/Visualize اجرا می‌شود، artifacts به‌روزرسانی یا تولید می‌شوند و قابل سرو شدن هستند.
+            مسیر اصلی artifacts در پروژه‌ی شما همان فولدر <code>/app/artificates</code> است.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag">فایل‌های کلیدی</span>
+          <ul>
+            <li><code>model_catboost.pkl</code> — مدل رگرسیون</li>
+            <li><code>preprocessor.pkl</code> — pipeline ویژگی‌سازی</li>
+            <li><code>imputer.pkl</code>, <code>kmeans.pkl</code>, <code>pca.pkl</code> — تحلیل خوشه‌بندی</li>
+            <li><code>train_with_clusters.csv</code> — دیتای برچسب‌خورده با خوشه</li>
+            <li><code>catboost_test_predictions.csv</code> — داده‌ی ارزیابی CatBoost</li>
+            <li><code>plots/&lt;run_id&gt;/</code> — نمودارهای هر اجرا</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10) API MAP -->
+  <div class="card" id="api">
+    <div class="head">
+      <h2>۱۰) API Map: سرویس‌دهی پروژه با FastAPI</h2>
+      <span class="pill">FastAPI</span>
+    </div>
+    <div class="body">
+      <div class="grid2">
+        <div class="box">
+          <span class="tag good">API چه نقشی دارد؟</span>
+          <p class="p">
+            API همان لایه‌ای است که پروژه را از حالت تحقیقاتی به حالت قابل استفاده تبدیل می‌کند.
+            Train/Predict/Visualize همگی به‌صورت endpoint ارائه می‌شوند تا هر UI یا کلاینتی بتواند آن‌ها را صدا بزند.
+            این طراحی باعث می‌شود منطق یادگیری ماشین فقط یک‌بار پیاده شود و از جاهای مختلف قابل استفاده باشد.
+            همچنین schemaهای Pydantic باعث می‌شوند ورودی/خروجی استاندارد، قابل مستندسازی و امن‌تر باشد.
+            مستندات تعاملی Swagger نیز روی <code>/docs</code> در دسترس است.
+          </p>
+        </div>
+
+        <div class="box">
+          <span class="tag">نمونه ورودی Predict</span>
+          <pre>{
+  "items": [
+    {
+      "Title": "آپارتمان 80 متری نوساز فول امکانات",
+      "Neighborhood": "پونک",
+      "Area": 80,
+      "Construction": 1400,
+      "Rooms": 2,
+      "Per_Price": 110000000,
+      "Floor": "3 از 5",
+      "Elevator": "دارد",
+      "Parking": "دارد",
+      "Warehouse": "دارد"
+    }
+  ]
+}</pre>
+          <p class="small">
+            خروجی Predict لیستی از <code>predicted_price</code> برمی‌گرداند (برای هر آیتم یک قیمت).
+          </p>
+        </div>
+      </div>
+
+      <!-- API Endpoints Section -->
+      <div style="margin-top: 24px; border-top: 1px solid rgba(255,255,255,.1); padding-top: 18px;">
+        <span class="tag good">Endpoints موجود</span>
+
+        <div class="grid3" style="margin-top: 12px;">
+          <!-- Predict API -->
+          <div class="api-sample">
+            <div class="api-method post">POST</div>
+            <div class="api-endpoint">/predict</div>
+            <p class="small">پیش‌بینی قیمت برای لیستی از آگهی‌ها</p>
+            <div class="api-sample" style="margin-top: 8px;">
+              <div class="api-method post">POST</div>
+              <div class="api-endpoint">/cluster</div>
+              <p class="small">خوشه‌بندی آگهی‌ها و نمایش PCA</p>
+            </div>
+          </div>
+
+          <!-- Train API -->
+          <div class="api-sample">
+            <div class="api-method post">POST</div>
+            <div class="api-endpoint">/train</div>
+            <p class="small">آموزش مدل با پارامترهای دلخواه</p>
+            <ul style="margin-top: 8px; font-size: 12px;">
+              <li><code>csv_path</code> — مسیر فایل CSV</li>
+              <li><code>svd_components</code> — تعداد مؤلفه‌های SVD</li>
+              <li><code>kmeans_k</code> — تعداد خوشه‌های KMeans</li>
+              <li><code>iterations</code> — تعداد تکرارهای CatBoost</li>
+            </ul>
+          </div>
+
+          <!-- Visualize API -->
+          <div class="api-sample">
+            <div class="api-method get">GET</div>
+            <div class="api-endpoint">/visualize/runs</div>
+            <p class="small">لیست اجراهای ذخیره‌شده</p>
+
+            <div class="api-sample" style="margin-top: 8px;">
+              <div class="api-method get">GET</div>
+              <div class="api-endpoint">/visualize/runs/{run_id}/files</div>
+              <p class="small">لیست فایل‌های یک اجرا</p>
+            </div>
+
+            <div class="api-sample" style="margin-top: 8px;">
+              <div class="api-method get">GET</div>
+              <div class="api-endpoint">/visualize/runs/{run_id}/file/{filename}</div>
+              <p class="small">دریافت فایل تصویری</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="quote good" style="margin-top: 16px;">
+          همه‌ی این APIها از طریق <a href="/docs" style="color: var(--accent2);">/docs</a> قابل تست و مشاهده هستند.
+          نمونه‌های کامل درون کدهای پروژه موجود است.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- =========================================================
+     PLOTS (REAL RUN)
+     ========================================================= -->
+<div class="card" id="plots">
+  <div class="head">
+    <h2> نمودارهای پروژه </h2>
+  </div>
+
+  <div class="body">
+    <p class="lead">
+      در این بخش خروجی تصویری پروژه را می‌بینید؛ همان چیزی که یک ارائه‌ی حرفه‌ای را «قابل لمس» می‌کند.
+      هر نمودار یک سؤال مشخص را پاسخ می‌دهد: مدل چقدر دقیق است؟ خطاها چه الگوی رفتاری دارند؟
+      مدل روی چه ویژگی‌هایی تکیه کرده؟ دیتاست به چه گروه‌هایی تقسیم می‌شود؟ و انتخاب تعداد خوشه‌ها چقدر منطقی است؟
+    </p>
+
+    <div class="quote good">
+      نکته مهم: این تصاویر خروجی مستقیم Pipeline هستند (Train → Visualize → ذخیره PNG).
+      یعنی ما فقط «ادعا» نمی‌کنیم؛ با نمودارها نشان می‌دهیم که مدل چه یاد گرفته و تحلیل‌ها چه می‌گویند.
+    </div>
+
+    <div class="gallery" style="margin-top:18px">
+
+      <!-- 1) Pred vs True -->
+      <figure class="figure">
+        <img src="/visualize/runs/20251224-225311/file/catboost_pred_vs_true.png" alt="catboost_pred_vs_true" />
+        <figcaption>
+          <strong>CatBoost — Predicted vs True</strong><br/>
+          این نمودار «کیفیت کلی رگرسیون» را خلاصه می‌کند: محور افقی قیمت واقعی و محور عمودی قیمت پیش‌بینی‌شده است.
+          اگر مدل عالی باشد، نقاط نزدیک یک خط قطری (y=x) می‌نشینند. پراکندگی نقاط هرجا بیشتر شود یعنی آن ناحیه سخت‌تر است
+          (مثلاً قیمت‌های خیلی بالا که نمونه‌های کم‌تری دارند یا آگهی‌های خاص/لوکس). این نمودار همچنین کمک می‌کند بفهمیم
+          مدل بیشتر در چه بازه‌ای خوب کالیبره شده و کجاها نیاز به داده یا ویژگی‌های بهتر دارد.
+        </figcaption>
+      </figure>
+
+      <!-- 2) Residuals -->
+      <figure class="figure">
+        <img src="/visualize/runs/20251224-225311/file/catboost_residuals.png" alt="catboost_residuals" />
+        <figcaption>
+          <strong>CatBoost — Residuals vs Predicted</strong><br/>
+          اینجا «رفتار خطاها» را می‌بینیم: Residual = (True − Pred). اگر خطاها حول صفر پخش باشند یعنی مدل bias
+          سیستماتیک ندارد. اگر در قیمت‌های بالا خطاها بزرگ‌تر شوند، نشان می‌دهد واریانس خطا با قیمت رشد می‌کند
+          (کاملاً رایج در مسکن). همچنین اگر شکل منحنی/الگوی خاصی دیده شود، یعنی مدل در بخشی از فضا چیزی را خوب یاد نگرفته
+          و ممکن است نیاز به featureهای بهتر (مثلاً جزئیات محله/کیفیت متن) یا تنظیمات مدل باشد.
+        </figcaption>
+      </figure>
+
+      <!-- 3) Feature Importance -->
+      <figure class="figure">
+        <img src="/visualize/runs/20251224-225311/file/catboost_feature_importance_top20.png" alt="catboost_feature_importance_top20" />
+        <figcaption>
+          <strong>CatBoost — Feature Importance (Top 20)</strong><br/>
+          این نمودار «قلب توضیح‌پذیری» پروژه است: نشان می‌دهد مدل برای پیش‌بینی قیمت به چه چیزهایی بیشتر تکیه کرده است.
+          طبیعی است که <strong>Area</strong> و <strong>Per_Price</strong> اثر زیادی داشته باشند، اما نکته‌ی ارزشمند اینجاست که
+          مؤلفه‌های متنی (<code>SVD_*</code>) هم وارد Top 20 شده‌اند؛ یعنی متن Title/Neighborhood واقعاً سیگنال قیمت داشته
+          و مدل توانسته آن را استخراج و استفاده کند. این نمودار کمک می‌کند بفهمیم پروژه فقط «متراژ محور» نیست؛
+          بلکه از مفهوم لوکیشن/کیفیت/سبک آگهی هم یاد گرفته است.
+        </figcaption>
+      </figure>
+
+      <!-- 4) KMeans PCA 2D -->
+      <figure class="figure">
+        <img src="/visualize/runs/20251224-225311/file/kmeans_clusters_pca2d.png" alt="kmeans_clusters_pca2d" />
+        <figcaption>
+          <strong>KMeans Clusters — PCA 2D</strong><br/>
+          این نمودار برای «تحلیل دیتاست» است نه پیش‌بینی: هر نقطه یک آگهی است و رنگ آن خوشه‌ی KMeans را نشان می‌دهد.
+          چون داده‌ها چندبعدی‌اند، با PCA آن‌ها را به دو بعد (PC1/PC2) فشرده کرده‌ایم تا قابل مشاهده شوند.
+          اگر خوشه‌ها تا حدی جدا باشند، یعنی دیتاست واقعاً چند تیپ متفاوت دارد (مثلاً اقتصادی/میان‌رده/لوکس).
+          هم‌پوشانی کامل یعنی مرزها مبهم‌اند یا ویژگی‌ها برای جداسازی کافی نیستند.
+        </figcaption>
+      </figure>
+
+      <!-- 5) Price vs Area by Cluster -->
+      <figure class="figure">
+        <img src="/visualize/runs/20251224-225311/file/cluster_price_vs_area.png" alt="cluster_price_vs_area" />
+        <figcaption>
+          <strong>Cluster View — Price vs Area</strong><br/>
+          این نمودار یک تست شهودیِ «معنادار بودن خوشه‌ها» است: اگر خوشه‌ها صرفاً تصادفی باشند،
+          نقاط رنگی در هم حل می‌شوند. اما اگر خوشه‌ها واقعی باشند، برای متراژهای مشابه قیمت‌ها در گروه‌های مختلف
+          متفاوت می‌شوند (مثلاً خوشه لوکس با قیمت بالاتر حتی در متراژ مشابه). این نمودار دقیقاً نشان می‌دهد
+          چرا clustering برای گزارش‌گیری جذاب است: می‌توان تیپ‌های بازار را بصری دید.
+        </figcaption>
+      </figure>
+
+      <!-- 6) Boxplot price per cluster -->
+      <figure class="figure">
+        <img src="/visualize/runs/20251224-225311/file/cluster_price_boxplot.png" alt="cluster_price_boxplot" />
+        <figcaption>
+          <strong>Cluster Summary — Price Boxplot</strong><br/>
+          این نمودار توزیع قیمت را به تفکیک خوشه‌ها نشان می‌دهد (میانه، چارک‌ها و outlierها).
+          اگر یک خوشه میانه‌ی قیمت بالاتر و بازه‌ی بزرگ‌تری داشته باشد، معمولاً نماینده‌ی آگهی‌های گران‌تر/لوکس‌تر است.
+          وجود outlierها طبیعی است (آگهی‌های خاص یا قیمت‌گذاری غیرعادی).
+          این نمودار کمک می‌کند خوشه‌ها را از نظر اقتصادی «نام‌گذاری» کنیم و بگوییم هر cluster تقریباً چه سطح قیمتی دارد.
+        </figcaption>
+      </figure>
+
+      <!-- 7) PCA cumulative explained variance -->
+      <figure class="figure">
+        <img src="/visualize/runs/20251224-225311/file/pca_cumulative_explained_variance.png" alt="pca_cumulative_explained_variance" />
+        <figcaption>
+          <strong>PCA — Cumulative Explained Variance</strong><br/>
+          این نمودار می‌گوید با چند مؤلفه PCA چه درصدی از اطلاعات/واریانس داده حفظ می‌شود.
+          اگر در چند مؤلفه اول سریع به درصد بالا برسیم، یعنی داده قابلیت فشرده‌سازی خوبی دارد و نمایش 2D/کم‌بعد
+          برای تحلیل مناسب است. اگر خیلی کند بالا برود، یعنی ساختار داده پیچیده‌تر است و برای جداشدگی خوشه‌ها
+          ممکن است به مؤلفه‌های بیشتری نیاز باشد. این نمودار پشتوانه‌ی علمیِ تصمیم "نمایش دوبعدی" است.
+        </figcaption>
+      </figure>
+
+      <!-- 8) Silhouette vs K -->
+      <figure class="figure">
+        <img src="/visualize/runs/20251224-225311/file/silhouette_score_vs_k.png" alt="silhouette_score_vs_k" />
+        <figcaption>
+          <strong>Silhouette Score vs K</strong><br/>
+          این نمودار ابزار تصمیم‌گیری برای انتخاب تعداد خوشه‌هاست. Silhouette هرچه بالاتر باشد یعنی نقاطِ هر خوشه
+          به هم نزدیک‌تر و از خوشه‌های دیگر دورترند (تفکیک بهتر). معمولاً ما دنبال Kای هستیم که امتیاز خوب بدهد
+          اما بیش‌ازحد خوشه‌ها را زیاد نکند (تعادل بین سادگی و کیفیت). این نمودار یعنی clustering فقط "حدس" نیست؛
+          یک معیار عددی برای انتخاب K داریم.
+        </figcaption>
+      </figure>
+
+    </div>
+
+    <!-- =========================================================
+         SVD INTERPRETATION (1..20)
+         ========================================================= -->
+    <div class="box" style="margin-top:18px">
+      <span class="tag good">تفسیر مؤلفه‌های متنی (SVD_1 تا SVD_20)</span>
+
+      <p class="p">
+        در Feature Importance دیدیم که بعضی از <code>SVD_*</code> وارد Top 20 شده‌اند.
+        هر <code>SVD_i</code> «یک کلمه» نیست؛ یک <strong>محور معنایی</strong> است که از ترکیب Title و Neighborhood ساخته شده:
+        یعنی یک الگوی تکرارشونده از واژه‌ها/ترکیب‌ها که در آگهی‌ها زیاد دیده شده و با قیمت همبستگی دارد.
+        برای فهمیدن معنای هر مؤلفه، به کلمات با وزن مثبت/منفی نگاه می‌کنیم و یک عنوان انسانی برای آن محور می‌گذاریم.
+      </p>
+
+      <ul>
+        <li><strong>SVD_1</strong> = فضای «جنت‌آباد/سعادت‌آباد + فول امکانات + جنوب/خواب» (لوکیشن غربِ مرفه و امکانات)</li>
+        <li><strong>SVD_2</strong> = محور «جنت‌آباد و آبادها» در برابر «فول امکانات/پونک/فردوس» (تفکیک محله‌ای-امکاناتی)</li>
+        <li><strong>SVD_3</strong> = محور «دریاچه/چیتگر/شهدای خلیج فارس» (تیپ پروژه‌ای و ویودار غرب)</li>
+        <li><strong>SVD_4</strong> = «سعادت‌آباد/شهرزیبا» در برابر «پرده‌خور/سازمان/دریاچه» (تفکیک سبک آگهی و ناحیه)</li>
+        <li><strong>SVD_5</strong> = «شهرزیبا/اندیشه شهر + خوش‌نقشه» (تأکید روی پلان و بافت محله)</li>
+        <li><strong>SVD_6</strong> = «سازمان برنامه/فردوس/کوی فردوس» در برابر «فول امکانات» (بافت اقتصادی‌تر در برابر لوکس)</li>
+        <li><strong>SVD_7</strong> = «سعادت‌آباد + فول امکانات» در برابر «تک‌واحدی/متراژ-خواب» (لوکس/کیفیت در برابر مشخصات خام)</li>
+        <li><strong>SVD_8</strong> = «سازمان برنامه + خوش‌نقشه» در برابر «پونک/پرده‌خور» (دو تیپ آگهی در غرب)</li>
+        <li><strong>SVD_9</strong> = «فردوس/کوی فردوس + خوش‌نقشه» (تمرکز محله‌ایِ فردوس و پلان)</li>
+        <li><strong>SVD_10</strong> = «پونک + خوش‌نقشه/سالن پرده‌خور» (ویژگی‌های توصیفی داخلی در آگهی)</li>
+        <li><strong>SVD_11</strong> = «تک‌واحدی + شهرک غرب» (تیپ ساختمان/محله خاص)</li>
+        <li><strong>SVD_12</strong> = «سرمایه‌گذاری» (آگهی‌هایی با ادبیات سرمایه‌ای/مناسب سرمایه‌گذاری)</li>
+        <li><strong>SVD_13</strong> = «شهرک غرب/راه‌آهن/نفت» (بافت شهرکی/سازمانی)</li>
+        <li><strong>SVD_14</strong> = «پونک (کاملاً غالب)» (محور خالص لوکیشن پونک)</li>
+        <li><strong>SVD_15</strong> = «زعفرانیه/نیاوران/لوکیشن تاپ» (شمال تهران + کیفیت لوکیشن)</li>
+        <li><strong>SVD_16</strong> = «کلید نخورده/نوساز» (تازگی و وضعیت مصرفیِ واحد)</li>
+        <li><strong>SVD_17</strong> = «فروش آپارتمان + محله‌های عمومی‌تر» (ادبیات عمومی فروش + پراکندگی مکانی)</li>
+        <li><strong>SVD_18</strong> = «زعفرانیه + ریزلوکیشن/جنوبی» (تفکیک دقیق‌تر در شمال)</li>
+        <li><strong>SVD_19</strong> = «باغ‌فیض + بازسازی/کلید نخورده» (تیپ بازسازی‌شده)</li>
+        <li><strong>SVD_20</strong> = «باغ‌فیض + متراژ/دوخواب» (تیپ مصرفی‌تر و مشخصات خواب)</li>
+      </ul>
+
+      <div class="quote good">
+        جمع‌بندی: حضور <code>SVD_*</code> در اهمیت ویژگی‌ها یعنی مدل از متن «مفهوم» گرفته:
+        <strong>لوکیشن</strong>، <strong>کیفیت/لوکس بودن</strong>، <strong>نوساز بودن</strong>، <strong>سرمایه‌ای بودن</strong>
+        و حتی «سبک نگارش آگهی». این دقیقاً همان چیزی است که پروژه را از یک مدل ساده‌ی متراژمحور جدا می‌کند.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+  <footer>
+    این صفحه یک «ارائه وبی» است.
+    | <a href="/static/train.html">Train</a> →
+    <a href="/static/predict.html">Predict</a> |
+    <a href="/docs">/docs</a>
+  </footer>
+
+</div>
+
+<!-- JavaScript for Predict Interface -->
+<script>
+  // ✅ چون HTML از خود FastAPI سرو میشه، بهترین حالت:
+  // درخواست‌ها relative باشن (بدون CORS)
+  const API_BASE = ""; // اگر خواستی از دامنه دیگه بزنی: "http://localhost:8000"
+
+  const $ = (id) => document.getElementById(id);
+
+  const apiDot = $("apiDot");
+  const apiStatusText = $("apiStatusText");
+  const loadingPill = $("loadingPill");
+  const resultBox = $("resultBox");
+  const historyBox = $("historyBox");
+
+  const btnPredict = $("btnPredict");
+  const btnFillDemo = $("btnFillDemo");
+  const btnClear = $("btnClear");
+  const btnClearHistory = $("btnClearHistory");
+
+  function formatNumber(n){
+    try { return new Intl.NumberFormat("fa-IR").format(Math.round(n)); }
+    catch { return String(Math.round(n)); }
+  }
+
+  function nowLabel(){
+    return new Date().toLocaleString("fa-IR");
+  }
+
+  function readForm(){
+    const item = {
+      Title: $("Title").value.trim(),
+      Neighborhood: $("Neighborhood").value.trim(),
+      Area: $("Area").value ? Number($("Area").value) : null,
+      Construction: $("Construction").value ? Number($("Construction").value) : null,
+      Rooms: $("Rooms").value ? Number($("Rooms").value) : null,
+      Per_Price: $("Per_Price").value ? Number($("Per_Price").value) : null,
+      Floor: $("Floor").value.trim() || null,
+      Elevator: $("Elevator").value || null,
+      Parking: $("Parking").value || null,
+      Warehouse: $("Warehouse").value || null,
+    };
+    const note = $("Note").value.trim();
+    return { item, note };
+  }
+
+  function validate(item){
+    const required = ["Title", "Neighborhood", "Area", "Construction", "Rooms"];
+    for (const key of required){
+      if (item[key] === null || item[key] === "" || typeof item[key] === "undefined"){
+        return `فیلد «${key}» الزامی است.`;
+      }
+    }
+    if (item.Area <= 0) return "متراژ باید بزرگ‌تر از صفر باشد.";
+    return null;
+  }
+
+  function setLoading(isLoading){
+    loadingPill.style.display = isLoading ? "inline-flex" : "none";
+    btnPredict.disabled = isLoading;
+  }
+
+  function showError(msg){
+    resultBox.innerHTML = `
+      <div class="badge error">خطا</div>
+      <p class="small" style="margin-top: 8px;">${msg}</p>
+    `;
+  }
+
+  function showResult(price){
+    resultBox.innerHTML = `
+      <div class="badge" style="background: rgba(52,211,153,.08); border-color: rgba(52,211,153,.35); color: rgba(52,211,153,.9);">
+        پیش‌بینی موفق
+      </div>
+      <div class="result-price">${formatNumber(price)} <span style="font-size:14px;color:var(--muted2);font-weight:700;">تومان</span></div>
+      <p class="small">این مقدار خروجی مستقیم مدل است.</p>
+    `;
+  }
+
+  function saveHistory(entry){
+    const key = "divar_predict_history_v1";
+    const cur = JSON.parse(localStorage.getItem(key) || "[]");
+    cur.unshift(entry);
+    localStorage.setItem(key, JSON.stringify(cur.slice(0, 10)));
+    renderHistory();
+  }
+
+  function renderHistory(){
+    const key = "divar_predict_history_v1";
+    const items = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!items.length){
+      historyBox.innerHTML = `<p class="small">تاریخچه خالی است.</p>`;
+      return;
+    }
+    historyBox.innerHTML = items.map(it => `
+      <div class="hist-item">
+        <div class="hist-top">
+          <b>${formatNumber(it.price)} تومان</b>
+          <span>${it.time}</span>
+        </div>
+        <p>${it.title} — ${it.neighborhood} | ${it.area} متر، ${it.rooms} خواب، ساخت ${it.construction}</p>
+        ${it.note ? `<div class="hint" style="margin-top:6px;opacity:.9;">یادداشت: ${it.note}</div>` : ``}
+      </div>
+    `).join("");
+  }
+
+  function clearHistory(){
+    localStorage.removeItem("divar_predict_history_v1");
+    renderHistory();
+  }
+
+  async function checkHealth(){
+    try{
+      const res = await fetch(`${API_BASE}/health`);
+      if(!res.ok) throw new Error("health not ok");
+      const data = await res.json();
+      const ok = data.status === "ok";
+
+      apiDot.classList.toggle("off", !ok);
+      apiStatusText.textContent = ok ? "API آنلاین است" : "API آماده نیست (artifactها missing)";
+    }catch(e){
+      apiDot.classList.add("off");
+      apiStatusText.textContent = "API در دسترس نیست";
+    }
+  }
+
+  async function predict(){
+    const { item, note } = readForm();
+    const err = validate(item);
+    if (err){ showError(err); return; }
+
+    setLoading(true);
+    try{
+      const payload = { items: [item] };
+      const res = await fetch(`${API_BASE}/predict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if(!res.ok){
+        const txt = await res.text();
+        throw new Error(txt || "Request failed");
+      }
+
+      const data = await res.json();
+      const price = data?.results?.[0]?.predicted_price;
+      if (typeof price !== "number") throw new Error("Unexpected response format");
+
+      showResult(price);
+
+      saveHistory({
+        time: nowLabel(),
+        price: price,
+        title: item.Title,
+        neighborhood: item.Neighborhood,
+        area: item.Area,
+        rooms: item.Rooms,
+        construction: item.Construction,
+        note: note
+      });
+
+    }catch(e){
+      showError("مشکل در اتصال یا پاسخ API: " + (e.message || e));
+    }finally{
+      setLoading(false);
+    }
+  }
+
+  function fillDemo(){
+    $("Title").value = "آپارتمان 80 متری نوساز فول امکانات";
+    $("Neighborhood").value = "پونک";
+    $("Area").value = 80;
+    $("Construction").value = 1400;
+    $("Rooms").value = 2;
+    $("Per_Price").value = 110000000;
+    $("Floor").value = "3 از 5";
+    $("Elevator").value = "دارد";
+    $("Parking").value = "دارد";
+    $("Warehouse").value = "دارد";
+    $("Note").value = "نمونه دمو";
+  }
+
+  function clearForm(){
+    ["Title","Neighborhood","Area","Construction","Rooms","Per_Price","Floor","Note"].forEach(id => $(id).value = "");
+    ["Elevator","Parking","Warehouse"].forEach(id => $(id).value = "");
+    resultBox.innerHTML = `
+      <div class="badge">فرم پاک شد</div>
+      <p class="small">دوباره اطلاعات را وارد کن و پیش‌بینی بگیر.</p>
+    `;
+  }
+
+  btnPredict.addEventListener("click", predict);
+  btnFillDemo.addEventListener("click", fillDemo);
+  btnClear.addEventListener("click", clearForm);
+  btnClearHistory.addEventListener("click", clearHistory);
+
+  renderHistory();
+  checkHealth();
+  setInterval(checkHealth, 5000);
+</script>
+</body>
+</html>
